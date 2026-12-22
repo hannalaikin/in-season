@@ -157,7 +157,8 @@ details.set[open] summary::after{content:"–"}
     <h4>Level</h4><div class="seg" id="level"><button data-v="easy">Easy, no jumps</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div>
     <h4>Rep moves</h4><div class="seg" id="repmode" style="grid-template-columns:1fr 1fr"><button data-v="tap">Tap Done</button><button data-v="timed">Timed, hands-free</button></div>
     <h4>Voice</h4><div class="seg" id="voice"><button data-v="full">Moves + tips</button><button data-v="count">Countdown only</button><button data-v="off">Off</button></div>
-    <div class="row"><select id="vpick" aria-label="Voice"><option value="">Default voice</option></select><button id="vtest">Test</button></div>
+    <div class="row"><select id="vpick" aria-label="Voice"><option value="">Best voice on this phone</option></select><button id="vtest">Test</button></div>
+    <p class="note">The ★ voices sound the most natural. For the best voice on iPhone, open Settings, then Accessibility, Spoken Content, Voices, English, and download a Premium or Enhanced voice such as Ava. Then pick it here.</p>
     <h4>Alerts</h4><div class="seg" style="grid-template-columns:1fr 1fr"><button id="snd" aria-pressed="true">Beeps on</button><button id="vib" aria-pressed="true">Flash on</button></div>
     <h4 id="evh">Your ski trip dates</h4>
     <div class="row"><input id="t0" type="date" aria-label="First trip start date"><input id="n0" type="number" min="1" max="21" inputmode="numeric" aria-label="First trip length in days" style="flex:0 0 84px"></div>
@@ -364,9 +365,17 @@ let ambient=false;try{if(navigator.audioSession){navigator.audioSession.type='am
 let snd=store.get('skiBeep',true),vib=true,ac=null;
 function beep(f=880,d=.12,v=.08){if(!snd)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch(e){}}
 let voices=[];
-function loadVoices(){try{voices=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));const sel=$('vpick');sel.innerHTML='<option value="">Default voice</option>'+voices.map(v=>`<option>${v.name.replace(/[<>&"]/g,'')}</option>`).join('');sel.value=vname}catch(e){}}
+// Rank voices so the most natural one is picked automatically
+const NOVELTY=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|grandma|grandpa|rocko|shelley|eddy|flo|reed|sandy/i;
+function vscore(v){let s=0;const n=v.name;
+  if(/premium/i.test(n))s+=120;if(/enhanced/i.test(n))s+=90;if(/siri/i.test(n))s+=80;if(/natural|neural|online/i.test(n))s+=85;
+  if(/^google (us|uk) english/i.test(n))s+=60;if(/ava|samantha|zoe|allison|susan|serena|kate|joelle|nicky|jenny|aria|michelle|libby|sonia/i.test(n))s+=15;
+  if(/en[-_]US/i.test(v.lang))s+=20;else if(/en[-_](GB|AU|IE|CA)/i.test(v.lang))s+=10;if(NOVELTY.test(n))s-=300;return s}
+let autoVoice='';
+function loadVoices(){try{voices=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)&&!NOVELTY.test(v.name)).sort((a,b)=>vscore(b)-vscore(a));autoVoice=voices[0]?.name||'';
+  const sel=$('vpick'),top=v=>vscore(v)>=80?' ★':'';sel.innerHTML='<option value="">Best voice on this phone'+(autoVoice?' ('+autoVoice.replace(/[<>&"]/g,'')+')':'')+'</option>'+voices.map(v=>`<option value="${v.name.replace(/[<>&"]/g,'')}">${v.name.replace(/[<>&"]/g,'')}${top(v)}</option>`).join('');sel.value=vname}catch(e){}}
 try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
-function say(t,force){if(!window.speechSynthesis||(!force&&voice==='off'))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=voices.find(x=>x.name===vname);if(v)u.voice=v;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
+function say(t,force){if(!window.speechSynthesis||(!force&&voice==='off'))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=voices.find(x=>x.name===(vname||autoVoice));if(v){u.voice=v;u.lang=v.lang}u.rate=0.97;u.pitch=1.02;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
 const canVib=!!navigator.vibrate&&!/iPhone|iPad|iPod/.test(navigator.userAgent);
 function flash(rest){const f=$('flash');f.className=rest?'on rest':'on';requestAnimationFrame(()=>requestAnimationFrame(()=>f.className=rest?'rest':''))}
 function buzz(p,rest,big){if(!vib)return;if(canVib)try{navigator.vibrate(p)}catch(e){}if(big)flash(rest)}
@@ -405,7 +414,7 @@ function announce(){
   else say('Go.');
 }
 function load(k,quiet){
-  i=Math.max(0,Math.min(S.length-1,k));const s=S[i];left=s.secs;upAcc=0;upStart=Date.now();lastBeep=-1;
+  i=Math.max(0,Math.min(S.length-1,k));const s=S[i];left=s.secs;upAcc=0;upStart=Date.now();lastBeep=-1;lastCue=-1;
   if(running&&!s.reps)end=Date.now()+left*1000;
   if(started&&!quiet)announce();
   draw();
@@ -417,10 +426,16 @@ function advance(over=0){
   if(k>=S.length){finish();return}
   load(k);if(!S[k].reps&&over>0){left=S[k].secs-over;end=Date.now()+left*1000;draw()}
 }
+let lastCue=-1;const pick=a=>a[Math.floor(Math.random()*a.length)];
 function loop(){
   if(!running)return;const s=S[i];
   if(!s.reps){left=(end-Date.now())/1000;const c=Math.ceil(left);
     if(c<=10&&c>0&&c!==lastBeep){lastBeep=c;if(left>c-1.5){beep(c<=3?880:660,c<=3?.12:.07);buzz(40);if(voice==='count'&&c<=3)say(String(c),1)}}
+    // Coach cues: halfway and the final push
+    if(voice==='full'&&c!==lastCue){
+      if(!s.rest&&s.secs>=30&&c===Math.round(s.secs/2)){lastCue=c;say(pick(['Halfway. Keep going.','Halfway there. Stay strong.','Nice. Halfway done.','Halfway. Breathe and keep moving.']))}
+      else if(!s.rest&&s.secs>=20&&c===10){lastCue=c;say(pick(['Ten seconds. Finish strong.','Last ten. Push.','Ten seconds left. Stay with it.']))}
+      else if(s.rest&&s.secs>=15&&c===6){lastCue=c;say('Get ready.')}}
     if(left<=0){advance(-left);return}}
   draw();
 }
@@ -462,7 +477,7 @@ seg('level',()=>level,v=>{level=v;store.set('skiLevel',v)});
 seg('repmode',()=>repmode,v=>{repmode=v;store.set('skiRep',v)});
 seg('voice',()=>voice,v=>{voice=v;store.set('skiVoice',v)});
 $('vpick').onchange=e=>{vname=e.target.value;store.set('skiVName',vname)};
-$('vtest').onclick=()=>say('Lateral bounds. Land on a bent knee and hold for a beat.',1);
+$('vtest').onclick=()=>say('Split jumps. Land quietly with both knees bent. Ten seconds. Finish strong.',1);
 const sb=$('snd');const paintSnd=()=>{sb.textContent='Beeps '+(snd?'on':'off');sb.setAttribute('aria-pressed',snd)};paintSnd();
 sb.onclick=()=>{snd=!snd;store.set('skiBeep',snd);paintSnd();if(snd)beep()};
 const vb=$('vib'),vl=canVib?'Vibrate + flash ':'Flash ';vb.textContent=vl+'on';

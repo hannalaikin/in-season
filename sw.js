@@ -1,5 +1,5 @@
 // Works offline at the gym: keeps the app and photos on the phone
-const C='inseason-v1';
+const C='inseason-v2';
 const FILES=["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "img/balance.jpg", "img/bandwalk.jpg", "img/bound.jpg", "img/box.jpg", "img/boxjump.jpg", "img/bridge.jpg", "img/calf.jpg", "img/chop.jpg", "img/clam.jpg", "img/crunch.jpg", "img/curtsy.jpg", "img/fig4.jpg", "img/hip.jpg", "img/hop.jpg", "img/jog.jpg", "img/jumpsquat.jpg", "img/lunge.jpg", "img/openbook.jpg", "img/plank.jpg", "img/popup.jpg", "img/pullapart.jpg", "img/pushup.jpg", "img/quad.jpg", "img/reach.jpg", "img/roll.jpg", "img/shuffle.jpg", "img/sideplank.jpg", "img/sitstand.jpg", "img/slide.jpg", "img/split.jpg", "img/squat.jpg", "img/superman.jpg", "img/swing.jpg", "img/twist.jpg", "img/wallsit.jpg"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
