@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="In Season">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#111111">
+<title>In Season</title>
+<meta name="claude:search" content="In Season, a guided sports training app for skiing, snowboarding, tennis, pickleball, surfing, hiking and golf,  in a red, black and white alpine style with a weekly plan and five workouts: ski legs, power and agility, burn endurance, balance and knee protection, and core. A full-screen player shows a photo of each move, a form tip, a spoken cue and a beeping countdown ring, with pace, level and voice settings, a workout history and a weekly streak. Works like an interval or HIIT timer app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f9fb,#111111);--ink:light-dark(#111111,#f7f9fb);--soft:light-dark(#5f6266,#a9acb0);--card:light-dark(#ffffff,#1c1c1c);--pink:#f0001c;--blue:#6b6e72;--track:light-dark(#e3e5e8,#2a2a2a);--night:#111111}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-weight:700;font-family:"Source Sans 3",system-ui,sans-serif;line-height:1.05;margin:0}
+button,select,input{font:600 16px "Source Sans 3",system-ui,sans-serif;color:var(--ink)}
+button{border:0;border-radius:2px;min-height:48px;cursor:pointer;background:var(--card);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body.playing #home,body:not(.playing) #play{display:none}
+:root{--serif:"Cormorant Garamond",Georgia,serif;--lift:0 1px 2px rgba(17,17,17,.06),0 12px 32px -12px rgba(17,17,17,.22)}
+:root[data-theme=dark]{--lift:0 0 0 1px rgba(255,255,255,.08)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--lift:0 0 0 1px rgba(255,255,255,.08)}}
+button,a,summary{transition:transform .14s ease,box-shadow .2s ease,background-color .2s ease,filter .2s ease}
+button:active,a:active,summary:active{transform:scale(.97)}
+@media (hover:hover){button:hover,a:hover{filter:brightness(1.06)}}
+.ico{width:20px;height:20px;flex:none}
+</style>
+</head>
+<body>
+<div id="flash"></div>
+
+<style>
+#flash{position:fixed;inset:0;pointer-events:none;background:var(--pink);opacity:0;transition:opacity .35s;z-index:50}
+#flash.on{opacity:.55;transition:none}#flash.rest{background:var(--blue)}
+#home{max-width:600px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.bar h1{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.32em}
+.bar h1 span{color:var(--pink)}
+#spot{box-shadow:var(--lift);min-height:44px;display:inline-flex;align-items:center;gap:8px;background:#1db954;color:#06222e;font-weight:600;text-decoration:none;padding:10px 14px;border-radius:2px;font-size:14px;white-space:nowrap}
+#spot svg{width:18px;height:18px}
+.goalrow{margin-top:16px}
+.goalrow b{color:var(--ink)}
+.goals{display:flex;gap:8px;overflow-x:auto;margin-top:8px;padding:2px 2px 8px;scroll-snap-type:x mandatory}
+.goals button{flex:0 0 86px;scroll-snap-align:start;padding:0;min-height:0;display:grid;gap:4px;background:transparent;box-shadow:none}
+.goals img{width:86px;height:86px;object-fit:cover;border-radius:2px;box-shadow:var(--lift);opacity:.75}
+.goals span{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--soft)}
+.goals button[aria-pressed=true] img{opacity:1;outline:3px solid var(--pink);outline-offset:2px}
+.goals button[aria-pressed=true] span{color:var(--ink)}
+.hero{box-shadow:var(--lift);position:relative;margin-top:16px;border-radius:2px;overflow:hidden;background:var(--night);color:#fff;min-height:min(62vh,460px);display:grid;align-content:end}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(17,17,17,0) 20%,rgba(17,17,17,.92) 78%)}
+.hero .in{position:relative;z-index:1;padding:22px 20px 20px}
+.pill{display:inline-block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:3px 10px;border-radius:2px;background:var(--pink);color:#fff}
+.pill.blue{background:var(--blue)}
+.hero h2{font-family:var(--serif);font-size:clamp(42px,12vw,60px);font-weight:600;letter-spacing:-.01em;line-height:.95;margin:10px 0 6px}
+.hero p{margin:0;color:#d6d8db}
+.meta{display:flex;gap:6px 18px;text-transform:uppercase;letter-spacing:.12em;font-size:12px!important;flex-wrap:wrap;margin-top:10px;font-size:14px;font-weight:600;color:#fff}
+#go2{display:flex;align-items:center;justify-content:center;gap:12px;min-height:62px!important;box-shadow:0 10px 24px -8px rgba(240,0,28,.6);width:100%;margin-top:18px;background:var(--pink);color:#fff;font-size:18px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;min-height:60px}
+</style>
+<section id="home">
+  <div class="bar"><h1>In <span>Season</span></h1><a id="spot" href="https://open.spotify.com/search/workout%20playlist" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#06222e"/><path d="M6.5 9.2c3.8-1.1 8-.8 11.2 1M7.2 12.2c3.1-.9 6.5-.6 9.2.9M7.8 15c2.5-.6 5-.4 7.2.7" stroke="#1db954" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg><span id="spotl">Spotify</span></a></div>
+  <div class="goalrow"><span class="eyebrow">Training for · <b id="goalname"></b></span><div class="goals" id="goals"></div></div>
+  <div class="hero" id="hero"><img id="heroimg" alt="" src="img/split.jpg"><div class="in">
+    <span class="pill" id="herotag">Today's plan</span>
+    <h2 id="heroname">Ski legs</h2>
+    <p id="heroblurb"></p>
+    <div class="meta"><span id="heromin"></span><span id="heropace"></span><span id="herolevel"></span></div>
+    <button id="go2">Start workout</button>
+  </div></div>
+
+<style>
+.sec{margin-top:34px}
+.sec h3{font-family:var(--serif);font-weight:600;font-size:28px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sec h3 small{font:400 13px "Source Sans 3",sans-serif;color:var(--soft)}
+.tripcard{margin-top:16px;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;background:var(--card);box-shadow:var(--lift);padding:18px;border-left:4px solid var(--pink)}
+.tc-num{text-align:center;min-width:84px}
+.tc-num b{display:block;font:700 56px/1 "Source Sans 3",sans-serif;color:var(--pink)}
+.tc-num span{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--soft);font-weight:700}
+.eyebrow{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--soft);font-weight:700}
+.tc-txt strong{display:block;font:600 28px/1.05 var(--serif);margin:4px 0}
+.tc-txt p{margin:0;font-size:15px}
+.tc-txt small{display:block;margin-top:6px;color:var(--soft)}
+.day.trip:not(.today){box-shadow:var(--lift),inset 0 -3px 0 var(--pink)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.day{box-shadow:var(--lift);display:grid;justify-items:center;gap:4px;padding:10px 2px;min-height:96px;border-radius:2px;background:var(--card);font-size:12px;line-height:1.15;text-align:center}
+.day b{font:700 15px "Source Sans 3",sans-serif}
+.day .dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--track);font-size:14px}
+.day.done .dot{background:var(--pink);color:#fff}
+.day.today{background:var(--ink);color:var(--bg)}
+.day.today .dot{background:var(--pink);color:#fff}
+.day.today .w{color:var(--bg)}
+.day.rest .w{color:var(--soft)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.stat{box-shadow:var(--lift);background:var(--card);border-radius:2px;padding:12px 14px}
+.stat b{display:block;font:700 40px  "Source Sans 3",system-ui,sans-serif;color:var(--pink)}
+.stat span{font-size:14px;color:var(--soft)}
+</style>
+  <div class="tripcard" id="tripcard"><div class="tc-num"><b id="tripdays">0</b><span id="tripunit"></span></div><div class="tc-txt"><span class="eyebrow"><span id="tripev">Next ski trip</span> · <span id="tripdate"></span></span><strong id="tripphase"></strong><p id="triptip"></p><small id="tripnext"></small></div></div>
+  <div class="sec"><h3>This week <small id="weeknote">Tap a day to change it</small></h3>
+    <div class="week" id="week"></div>
+    <div class="stats"><div class="stat"><b id="wk">0</b><span>workouts this week</span></div><div class="stat"><b id="streak">0</b><span>week streak</span></div></div>
+  </div>
+
+<style>
+.lib{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lib button{box-shadow:var(--lift);position:relative;padding:0;overflow:hidden;min-height:150px;border-radius:2px;background:var(--night);color:#fff;text-align:start;display:grid;align-content:end}
+.lib button img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85}
+.lib button::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(17,17,17,0) 30%,rgba(17,17,17,.9))}
+.lib button span{position:relative;z-index:1;padding:10px 12px;display:grid;gap:2px}
+.lib button b{font:700 17px "Source Sans 3",system-ui,sans-serif}
+.lib button small{font-weight:400;font-size:12px;color:#d6d8db}
+.lib button[aria-pressed=true]{outline:4px solid var(--pink);outline-offset:-4px}
+.lib button b{font-family:var(--serif)!important;font-size:24px!important;font-weight:600!important;line-height:1}
+.lib button:not(:first-child){min-height:200px}
+.lib button:last-child:nth-child(even){grid-column:1/-1;min-height:170px}
+.lib button:not(:first-child) b{font-size:21px!important}
+.lib button:not(:first-child) small{display:none}
+.lib button::after{background:linear-gradient(180deg,rgba(17,17,17,0) 35%,rgba(17,17,17,.94))!important}
+.lib button .go{position:absolute;z-index:2;right:10px;bottom:10px;width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center;padding:0}
+.lib button .go svg{width:16px;height:16px;fill:var(--pink);margin-left:2px}
+.lib button span:not(.go){padding-right:56px}
+.lib button[aria-pressed=true]::before{content:"Selected";position:absolute;z-index:2;top:10px;left:10px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;background:var(--pink);color:#fff;padding:3px 8px}
+.lib button:first-child{grid-column:1/-1;min-height:170px}
+</style>
+  <div class="sec"><h3>Workouts</h3><div class="lib" id="lib"></div></div>
+
+<style>
+details.set{box-shadow:var(--lift);margin-top:34px;background:var(--card);border-radius:2px;padding:4px 16px}
+details.set summary{min-height:56px;align-items:center;font:600 26px var(--serif), "Source Sans 3",system-ui,sans-serif;padding:14px 0;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+details.set summary::after{content:"+";color:var(--pink)}
+details.set[open] summary::after{content:"–"}
+.grp{padding:6px 0 16px}
+.grp h4{text-transform:uppercase;letter-spacing:.14em;font:700 12px "Source Sans 3",sans-serif;color:var(--soft);margin:12px 0 8px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--bg);padding:4px;border-radius:2px}
+.seg button{font-size:13px;min-height:44px;padding:4px 6px;line-height:1.2;background:transparent;border-radius:2px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:var(--lift),inset 0 -3px 0 var(--pink)}
+.note{font-size:13px;color:var(--soft);margin:8px 0 0}
+.row{display:flex;gap:8px;margin-top:8px}
+.row input,.row select{flex:1;min-height:46px;border-radius:2px;border:2px solid var(--track);background:var(--bg);padding:0 12px;font-weight:400}
+.row button{padding:0 16px;background:var(--bg)}
+#hist{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+#hist li{box-shadow:var(--lift);background:var(--card);border-radius:2px;padding:10px 12px;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+#hist li span:last-child{color:var(--soft);white-space:nowrap}
+</style>
+  <details class="set"><summary>Settings</summary><div class="grp">
+    <h4>Pace</h4><div class="seg" id="pace"><button data-v="buffer">5 sec breaks</button><button data-v="4020">40 on / 20 off</button><button data-v="go">Go go go</button></div>
+    <h4>Level</h4><div class="seg" id="level"><button data-v="easy">Easy, no jumps</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div>
+    <h4>Rep moves</h4><div class="seg" id="repmode" style="grid-template-columns:1fr 1fr"><button data-v="tap">Tap Done</button><button data-v="timed">Timed, hands-free</button></div>
+    <h4>Voice</h4><div class="seg" id="voice"><button data-v="full">Moves + tips</button><button data-v="count">Countdown only</button><button data-v="off">Off</button></div>
+    <div class="row"><select id="vpick" aria-label="Voice"><option value="">Default voice</option></select><button id="vtest">Test</button></div>
+    <h4>Alerts</h4><div class="seg" style="grid-template-columns:1fr 1fr"><button id="snd" aria-pressed="true">Beeps on</button><button id="vib" aria-pressed="true">Flash on</button></div>
+    <h4 id="evh">Your ski trip dates</h4>
+    <div class="row"><input id="t0" type="date" aria-label="First trip start date"><input id="n0" type="number" min="1" max="21" inputmode="numeric" aria-label="First trip length in days" style="flex:0 0 84px"></div>
+    <div class="row"><input id="t1" type="date" aria-label="Second trip start date"><input id="n1" type="number" min="1" max="21" inputmode="numeric" aria-label="Second trip length in days" style="flex:0 0 84px"></div>
+    <div class="row"><button id="tsave" style="flex:1">Save trips</button></div>
+    <p class="note" id="tnote">Start date and number of days. The plan goes light 3 days before and rests the day after.</p>
+    <h4>Your Spotify playlist</h4>
+    <div class="row"><input id="plist" type="url" inputmode="url" placeholder="Paste a playlist link" aria-label="Spotify playlist link"><button id="psave">Save</button></div>
+    <p class="note" id="pnote">The green button opens this playlist. Start your music first, then the workout. Your music dips while the voice talks.</p>
+  </div></details>
+
+  <div class="sec"><h3>History</h3><ul id="hist"></ul></div>
+</section>
+
+<style>
+#play{position:fixed;inset:0;background:var(--night);color:#fff;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+.stage{position:relative;overflow:hidden;min-height:0}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stage::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(17,17,17,.55) 0%,rgba(17,17,17,0) 22%,rgba(17,17,17,0) 45%,rgba(17,17,17,.96) 100%)}
+.top{position:absolute;z-index:2;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top)) 16px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top button{min-height:44px;padding:0 14px;background:rgba(17,17,17,.6);color:#fff;font-size:14px;border-radius:2px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#quit.sure{background:var(--pink)}
+.prog{flex:1;height:6px;background:rgba(255,255,255,.25);border-radius:2px;overflow:hidden}
+#bar{height:100%;width:0;background:var(--pink);transition:width .3s}
+.cap{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:0 18px 12px;max-width:640px;margin:0 auto}
+.tag{display:none;font-size:13px;font-weight:600;background:var(--blue);border-radius:2px;padding:3px 10px;margin-bottom:8px}
+.stage.rest .tag{display:inline-block}
+#part{font-weight:700;color:var(--pink);font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+#ex{font-family:var(--serif);font-weight:600;font-size:clamp(36px,10vw,54px);line-height:.95;margin-top:4px}
+#cue{margin:6px 0 0;color:#d6d8db}
+#tip{margin:6px 0 0;font-size:14px;font-weight:600}
+#tip:empty{display:none}
+#tip::before{content:"Form: ";color:var(--pink)}
+.deck{padding:10px 16px calc(14px + env(safe-area-inset-bottom));max-width:640px;width:100%;margin:0 auto}
+.clockrow{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+.ringwrap{position:relative;width:min(34vw,150px);aspect-ratio:1}
+.ringwrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ringwrap circle{fill:none;stroke-width:12}
+#trk{stroke:rgba(255,255,255,.14)}#arc{stroke:var(--pink);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.ringwrap.rest #arc{stroke:var(--blue)}
+.mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+#clock{font-weight:700;font-size:clamp(34px,10vw,46px);font-variant-numeric:tabular-nums}
+#sub{font-size:13px;color:#a9acb0;font-weight:600}
+.nextbox{background:rgba(255,255,255,.08);border-radius:2px;padding:10px 14px}
+.nextbox span{display:block;font-size:13px;color:#a9acb0}
+#nx{font:600 24px var(--serif), "Source Sans 3",system-ui,sans-serif;color:#fff}
+#done{display:none;width:100%;margin-top:10px;background:#f7f9fb;color:#111;text-transform:uppercase;letter-spacing:.06em;font-size:20px;min-height:60px}
+.ctrl{display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px;margin-top:10px}
+.ctrl button{display:flex;align-items:center;justify-content:center;gap:6px;background:transparent;color:#fff;border:1px solid rgba(247,249,251,.55);min-height:60px}
+.ctrl button .ico{width:22px;height:22px;fill:currentColor}
+#go::before,#go2::before{content:"";width:16px;height:18px;background:#fff;clip-path:polygon(0 0,100% 50%,0 100%)}
+#go[data-s=pause]::before{clip-path:none;width:5px;height:18px;box-shadow:9px 0 #fff;margin-right:9px}
+#go{display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 10px 24px -8px rgba(240,0,28,.7);background:var(--pink);border:0;color:#fff;font-size:18px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;min-height:60px}
+@media (min-height:760px){.ringwrap{width:min(40vw,170px)}}
+</style>
+<section id="play">
+  <div class="stage" id="pic">
+    <img id="fig" alt="" src="img/jog.jpg">
+    <div class="top"><button id="quit">End</button><div class="prog"><div id="bar"></div></div><span id="wname" hidden></span></div>
+    <div class="cap"><span class="tag">Next up</span><div id="part"></div><h2 id="ex"></h2><p id="cue"></p><p id="tip"></p></div>
+  </div>
+  <div class="deck">
+    <div class="clockrow">
+      <div class="ringwrap" id="ring"><svg viewBox="0 0 120 120"><circle id="trk" cx="60" cy="60" r="52"/><circle id="arc" cx="60" cy="60" r="52"/></svg><div class="mid"><div class="big" id="clock">0:10</div><div id="sub"></div></div></div>
+      <div class="nextbox"><span>Next</span><div id="nx"></div></div>
+    </div>
+    <button id="done">Done, next</button>
+    <div class="ctrl"><button id="back" aria-label="Previous move"><svg class="ico" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button><button id="go">Pause</button><button id="skip" aria-label="Skip to next move"><svg class="ico" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button></div>
+  </div>
+</section>
+<script>
+
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+// Moves: name, cue, form tip, photo, easier swap
+const MV={
+ jog:['Easy jog in place','Light and loose. Get the blood moving.','Stay light on the balls of your feet.','jog'],
+ squat:['Bodyweight squats','Sit back and down, chest up.','Knees track over your toes, never caving in.','squat'],
+ wlunge:['Walking lunges','Long steps, chest tall.','Front knee stays over your ankle.','lunge'],
+ lunge:['Alternating lunges','Step back into a lunge, switch legs.','Back knee hovers just above the floor.','lunge'],
+ swing:['Leg swings','Hold a wall. Swing front to back.','Keep your hips square and swing from the hip.','swing'],
+ split:['Split jumps','Explode up, switch legs in the air, land soft into the lunge.','Land quietly with both knees bent.','split','lunge'],
+ curtsyjump:['Lateral jump to curtsy squat','Jump sideways onto one leg, sink into a curtsy. Push back the other way.','Stick the landing for a beat before you push off.','curtsy','curtsy'],
+ curtsy:['Curtsy lunges','Step one leg behind and across, sink down, switch sides.','Keep your hips facing forward.','curtsy'],
+ reach:['Single-leg reach','Balance on one leg, hinge and reach to the floor, stand tall.','Flat back, standing knee soft.','reach'],
+ boxdrive:['Single-leg box jump and drive','Jump onto the box on one leg, land soft, drive the other knee up. Step down.','Always step down, never jump down.','box','stepup'],
+ stepup:['Step-up and drive','Step onto the box, drive the other knee up, step down.','Push through the heel on the box.','box'],
+ glide:['3-way single-leg glute slides','Slider under one foot. Slide back, side, then curtsy diagonal while you squat.','All the weight stays in the standing leg.','slide'],
+ rollup:['Single-leg roll-ups','Roll back, then roll forward up to standing on one leg.','Push off a bench with one hand if you need to.','roll','sitstand'],
+ crunch:['Decline ab crunch','Feet hooked on a decline bench. Crunch up with control.','Lower slowly, no yanking on your neck.','crunch'],
+ stepover:['Curtsy lunge step-overs','Curtsy lunge, step over the bench, curtsy lunge on the other side.','Control every step over, no rushing.','curtsy','curtsy'],
+ bound:['Lateral bounds','Leap sideways from one leg to the other, like a speed skater.','Land on a bent knee and hold for a beat.','bound','bandwalk'],
+ hop:['Lateral hops','Quick, soft two-foot hops side to side over a line or foam roller.','Feet together like your skis, stay on the balls of your feet.','hop','bandwalk'],
+ boxjump:['Box jumps','Jump onto the box with both feet, land soft, step down.','Land in a quiet quarter squat.','boxjump','stepup'],
+ plyo:["Skier's plyo",'Big jump to one side, then change direction the moment you land.','Absorb the landing through your hips, not your knees.','bound','bandwalk'],
+ jumpsquat:['Jump squats','Squat, then explode straight up.','Land softly back into the squat.','jumpsquat','squat'],
+ wallsit:['Wall sit','Back flat on the wall, thighs parallel to the floor.','Push through your heels so your glutes work too.','wallsit'],
+ squathold:['Squat hold','Hold halfway down in your squat.','Weight in your heels, chest up.','squat'],
+ balance:['Single-leg balance','Stand on one leg, knee soft. Use a Bosu if you have one.','Close your eyes to make it harder.','balance'],
+ sitstand:['Single-leg sit to stand','Lower slowly onto a bench on one leg, then stand back up.','Take three seconds on the way down.','sitstand'],
+ clam:['Clamshells','Lie on your side, knees bent, open the top knee.','Keep your hips stacked, no rolling back.','clam'],
+ bridge:['Glute bridges','Feet flat, lift your hips to a straight line.','Squeeze your glutes at the top for a second.','bridge'],
+ bandwalk:['Banded side walks','Band above the knees, half squat, step sideways.','Keep tension on the band the whole time.','bandwalk'],
+ plank:['Front plank','Forearms down, straight line head to heels.','Squeeze your glutes so your hips do not sag.','plank'],
+ sideplank:['Side plank','Elbow under shoulder, hips high.','Stack your feet and push the floor away.','sideplank'],
+ twist:['Russian twists','Lean back, feet up, rotate side to side.','Turn your ribs, not just your arms.','twist'],
+ pushup:['Push-ups','Hands under shoulders, chest to the floor.','Drop to your knees to keep good form.','pushup'],
+ hipflex:['Hip flexor stretch','Kneel, tuck the hips, lean forward.','Squeeze the glute of the back leg.','hip'],
+ quad:['Quad stretch','Hold your foot behind you, knees together.','Stand tall, do not arch your back.','quad'],
+ fig4:['Figure-4 stretch','Ankle over knee, sit back.','Keep your back flat as you sit back.','fig4'],
+ shuffle:['Lateral shuffles','Low athletic stance, shuffle side to side, touch the floor at each end.','Stay low and never cross your feet.','shuffle'],
+ chop:['Wood chops','Swing a ball or weight high to low across your body, switch sides halfway.','Pivot your back foot and turn from your hips.','chop'],
+ extrot:['Band pull-aparts','Arms straight in front, pull the band apart until it touches your chest.','Squeeze your shoulder blades, keep your shoulders down.','pullapart'],
+ superman:['Supermans','Face down, lift your arms, chest and legs, hold, lower.','Lift from your back, keep your neck long.','superman'],
+ popup:['Pop-ups','From lying face down, push up and jump your feet into a low surf stance.','Land soft with your feet wide and knees bent.','popup','lunge'],
+ calf:['Calf raises','On the edge of a step, rise onto your toes, lower slowly.','Take three seconds on the way down.','calf'],
+ openbook:['Open book stretch','Lie on your side, knees bent, sweep your top arm open behind you.','Keep your knees stacked together.','openbook']
+};
+const m=(k,o)=>Object.assign({m:k},o);
+const L={side:'left'},R={side:'right'};
+const WARM={name:'Warm-up',flow:1,items:[m('jog',{t:60}),m('squat',{t:40}),m('wlunge',{t:40}),m('swing',{t:30,...L}),m('swing',{t:30,...R})]};
+const COOL={name:'Cool-down',flow:1,intro:'Nice work. Time to stretch.',items:[m('hipflex',{t:30,...L}),m('hipflex',{t:30,...R}),m('quad',{t:30,...L}),m('quad',{t:30,...R}),m('fig4',{t:30,...L}),m('fig4',{t:30,...R})]};
+const WK={
+ legs:{name:'Ski legs',blurb:'Jumps and single-leg strength for burning ski legs.',blocks:[WARM,
+  {name:'Part A',work:1,rounds:3,rest:60,items:[m('split',{t:45}),m('curtsyjump',{t:45}),m('reach',{t:45,...L}),m('reach',{t:45,...R})]},
+  {name:'Part B',work:1,rounds:3,rest:75,setup:1,intro:'Grab a box, a slider and a decline bench.',introT:90,items:[m('boxdrive',{r:12}),m('glide',{r:12}),m('rollup',{r:12}),m('crunch',{r:12}),m('stepover',{r:12})]},COOL]},
+ power:{name:'Power and agility',blurb:'Explosive side-to-side jumps for quick turns and fast feet.',blocks:[WARM,
+  {name:'Power',work:1,rounds:3,rest:90,items:[m('bound',{t:40}),m('split',{t:40}),m('hop',{t:60}),m('boxjump',{r:10}),m('plyo',{t:40})]},COOL]},
+ burn:{name:'Burn endurance',blurb:'Wall sits, squat holds and leg blasters for long runs.',blocks:[WARM,
+  {name:'Hold',work:1,rounds:3,rest:45,items:[m('wallsit',{t:40}),m('squat',{r:15}),m('squathold',{t:30})]},
+  {name:'Leg blasters',work:1,flow:1,rounds:3,rest:60,intro:'Leg blasters: four moves, no breaks.',introT:45,items:[m('squat',{t:30}),m('lunge',{t:30}),m('split',{t:30}),m('jumpsquat',{t:20})]},COOL]},
+ balance:{name:'Balance and knees',blurb:'Single-leg control and hip strength to protect your knees.',blocks:[WARM,
+  {name:'Balance',work:1,rounds:3,rest:45,items:[m('balance',{t:45,...L}),m('balance',{t:45,...R}),m('sitstand',{r:8,...L}),m('sitstand',{r:8,...R}),m('clam',{r:15,...L}),m('clam',{r:15,...R}),m('bridge',{r:15}),m('bandwalk',{t:40})]},COOL]},
+ ski:{name:'Pre-ski warm-up',blurb:'A quick warm-up to do in your boots before the first run.',blocks:[{name:'Pre-ski warm-up',flow:1,items:[m('jog',{t:60}),m('squat',{t:40}),m('wlunge',{t:40}),m('swing',{t:30,...L}),m('swing',{t:30,...R}),m('reach',{t:30,...L}),m('reach',{t:30,...R}),m('hop',{t:30})]}]},
+ core:{name:'Core',blurb:'Planks, twists and push-ups to stay stable on your skis.',blocks:[WARM,
+  {name:'Core',work:1,rounds:3,rest:45,items:[m('plank',{t:40}),m('sideplank',{t:30,...L}),m('sideplank',{t:30,...R}),m('twist',{t:40}),m('pushup',{r:10})]},COOL]}
+};
+
+Object.assign(WK,{
+ court:{name:'Court speed',blurb:'Quick feet and side-to-side power to get to every ball.',blocks:[WARM,
+  {name:'Court speed',work:1,rounds:3,rest:60,items:[m('shuffle',{t:40}),m('hop',{t:40}),m('bound',{t:40}),m('split',{t:40}),m('boxjump',{r:10})]},COOL]},
+ rotation:{name:'Rotation power',blurb:'Wood chops, twists and shoulder work for a stronger swing.',blocks:[WARM,
+  {name:'Rotation',work:1,rounds:3,rest:45,items:[m('chop',{t:40}),m('twist',{t:40}),m('sideplank',{t:30,...L}),m('sideplank',{t:30,...R}),m('pushup',{r:10}),m('extrot',{r:15})]},COOL]},
+ prematch:{name:'Pre-match warm-up',blurb:'Five minutes on the court before you play.',blocks:[{name:'Pre-match warm-up',flow:1,items:[m('jog',{t:60}),m('shuffle',{t:30}),m('swing',{t:30,...L}),m('swing',{t:30,...R}),m('wlunge',{t:40}),m('chop',{t:30}),m('hop',{t:20})]}]},
+ paddle:{name:'Paddle strength',blurb:'Back, shoulders and push-ups for stronger paddling.',blocks:[WARM,
+  {name:'Paddle',work:1,rounds:3,rest:45,items:[m('superman',{t:40}),m('pushup',{r:12}),m('plank',{t:40}),m('extrot',{r:15}),m('popup',{r:8})]},COOL]},
+ popupw:{name:'Pop-up power',blurb:'Fast pop-ups and strong legs to stand up on the wave.',blocks:[WARM,
+  {name:'Pop-up power',work:1,rounds:3,rest:60,items:[m('popup',{r:10}),m('jumpsquat',{t:30}),m('split',{t:40}),m('squathold',{t:30}),m('twist',{t:40})]},COOL]},
+ presurf:{name:'Pre-surf warm-up',blurb:'A quick warm-up on the beach before you paddle out.',blocks:[{name:'Pre-surf warm-up',flow:1,items:[m('jog',{t:60}),m('swing',{t:30,...L}),m('swing',{t:30,...R}),m('openbook',{t:30,...L}),m('openbook',{t:30,...R}),m('popup',{t:30}),m('wlunge',{t:40})]}]},
+ climb:{name:'Climbing legs',blurb:'Step-ups, lunges and calf raises for long climbs.',blocks:[WARM,
+  {name:'Climb',work:1,rounds:3,rest:60,items:[m('stepup',{t:45}),m('wlunge',{t:45}),m('calf',{r:20}),m('reach',{t:40,...L}),m('reach',{t:40,...R}),m('wallsit',{t:40})]},COOL]},
+ prehike:{name:'Pre-hike warm-up',blurb:'Wake up your legs at the trailhead.',blocks:[{name:'Pre-hike warm-up',flow:1,items:[m('jog',{t:60}),m('calf',{t:30}),m('wlunge',{t:40}),m('swing',{t:30,...L}),m('swing',{t:30,...R}),m('squat',{t:30})]}]},
+ golfrot:{name:'Rotation and mobility',blurb:'Turn better and swing harder with mobile hips and spine.',blocks:[WARM,
+  {name:'Rotation',work:1,rounds:3,rest:45,items:[m('chop',{t:40}),m('openbook',{t:30,...L}),m('openbook',{t:30,...R}),m('bridge',{r:15}),m('sideplank',{t:30,...L}),m('sideplank',{t:30,...R}),m('balance',{t:30,...L}),m('balance',{t:30,...R})]},COOL]},
+ preround:{name:'Pre-round warm-up',blurb:'Loosen up before the first tee.',blocks:[{name:'Pre-round warm-up',flow:1,items:[m('jog',{t:45}),m('swing',{t:30,...L}),m('swing',{t:30,...R}),m('openbook',{t:30,...L}),m('openbook',{t:30,...R}),m('chop',{t:30}),m('reach',{t:30,...L}),m('reach',{t:30,...R})]}]}
+});
+WK.core.blurb='Planks, twists and push-ups for a stable, strong middle.';
+const SHORTN={legs:'Legs',power:'Power',burn:'Burn',balance:'Balance',core:'Core',ski:'Warm-up',court:'Court',rotation:'Rotate',prematch:'Warm-up',paddle:'Paddle',popupw:'Pop-up',presurf:'Warm-up',climb:'Climb',prehike:'Warm-up',golfrot:'Rotate',preround:'Warm-up'};
+const GOALS={
+ ski:{name:'Skiing and snowboarding',short:'Ski',event:'ski trip',day:'Ski day',icon:'❄',pre:'ski',thumb:'split',wks:['legs','power','burn','balance','core','ski'],plan:['legs','core','power','rest','balance','burn','rest']},
+ tennis:{name:'Tennis and pickleball',short:'Tennis',event:'match or tournament',day:'Match day',icon:'★',pre:'prematch',thumb:'shuffle',wks:['court','rotation','balance','core','power','prematch'],plan:['court','core','rotation','rest','balance','court','rest']},
+ surf:{name:'Surfing',short:'Surf',event:'surf trip',day:'Surf day',icon:'≈',pre:'presurf',thumb:'popup',wks:['paddle','popupw','balance','core','presurf'],plan:['paddle','balance','popupw','rest','core','paddle','rest']},
+ hike:{name:'Hiking',short:'Hike',event:'hike',day:'Hike day',icon:'▲',pre:'prehike',thumb:'box',wks:['climb','burn','balance','core','prehike'],plan:['climb','core','burn','rest','balance','climb','rest']},
+ golf:{name:'Golf',short:'Golf',event:'golf trip or round',day:'Golf day',icon:'⛳',pre:'preround',thumb:'chop',wks:['golfrot','balance','core','preround'],plan:['golfrot','balance','core','rest','golfrot','balance','rest']}
+};
+let goal=store.get('skiGoal','ski');if(!GOALS[goal])goal='ski';
+const G=()=>GOALS[goal];
+let wid=store.get('skiW','legs'),pace=store.get('skiMode','buffer'),level=store.get('skiLevel','normal'),repmode=store.get('skiRep','tap'),voice=store.get('skiVoice','full'),vname=store.get('skiVName','');
+if(!WK[wid]||!G().wks.includes(wid))wid=G().wks[0];
+const S=[];
+function build(){
+  S.length=0;const W=WK[wid],hard=level==='hard',easy=level==='easy';
+  const rest=(part,name,cue,secs)=>S.push({part,name,cue,tip:'',secs,rest:1});
+  const sw=part=>rest(part,'Switch','5 seconds. Get set for the next move.',5);
+  rest('Warm-up','Get ready','10 seconds to get in position.',10);
+  W.blocks.forEach((b,bi)=>{
+    if(bi>0)rest(b.name,'Rest',b.intro||('Next: '+b.name+'.'),pace==='go'?Math.min(b.introT||20,30):(b.introT||20));
+    const rounds=(b.rounds||1)+(hard&&b.rounds>1?1:0);
+    for(let r=1;r<=rounds;r++){
+      const part=rounds>1?`${b.name} · round ${r} of ${rounds}`:b.name;
+      b.items.forEach((it,j)=>{
+        let k=it.m;if(easy&&MV[k][4])k=MV[k][4];
+        const v=MV[k];let secs=it.t||0,reps=it.r||0;
+        if(reps&&repmode==='timed'){secs=40;reps=0}
+        if(b.work&&secs){if(pace==='4020'&&!b.flow)secs=40;if(hard)secs+=10}
+        S.push({part,name:v[0]+(it.side?', '+it.side:''),cue:v[1]+(reps?` ${reps} reps${it.side?'':' (per leg if one-sided)'}.`:''),tip:v[2],img:v[3],key:k,secs,reps});
+        if(j<b.items.length-1){
+          if(b.flow){if(pace!=='go'&&!b.work)sw(part)}
+          else if(pace==='4020')rest(part,'Rest','Breathe.',20);
+          else if(pace==='buffer')b.setup?rest(part,'Get ready','Set up the next move.',20):sw(part);
+        }
+      });
+      if(r<rounds)rest(part,'Rest','Rest before the next round.',b.rest);
+    }
+  });
+}
+const mins=()=>Math.round(S.reduce((t,s)=>t+(s.reps?s.reps*4:s.secs),0)/60);
+const nextWork=k=>{for(let j=k+1;j<S.length;j++)if(!S[j].rest)return S[j];return null};
+
+// Sound
+let ambient=false;try{if(navigator.audioSession){navigator.audioSession.type='ambient';ambient=true}}catch(e){}
+let snd=store.get('skiBeep',true),vib=true,ac=null;
+function beep(f=880,d=.12,v=.08){if(!snd)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch(e){}}
+let voices=[];
+function loadVoices(){try{voices=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));const sel=$('vpick');sel.innerHTML='<option value="">Default voice</option>'+voices.map(v=>`<option>${v.name.replace(/[<>&"]/g,'')}</option>`).join('');sel.value=vname}catch(e){}}
+try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
+function say(t,force){if(!window.speechSynthesis||(!force&&voice==='off'))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=voices.find(x=>x.name===vname);if(v)u.voice=v;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
+const canVib=!!navigator.vibrate&&!/iPhone|iPad|iPod/.test(navigator.userAgent);
+function flash(rest){const f=$('flash');f.className=rest?'on rest':'on';requestAnimationFrame(()=>requestAnimationFrame(()=>f.className=rest?'rest':''))}
+function buzz(p,rest,big){if(!vib)return;if(canVib)try{navigator.vibrate(p)}catch(e){}if(big)flash(rest)}
+let lock=null;async function wake(){try{lock=await navigator.wakeLock?.request('screen')}catch(e){}}
+
+// Timer
+const C=2*Math.PI*52;$('arc').style.strokeDasharray=C;
+let i=0,left=10,running=false,started=false,end=0,upStart=0,upAcc=0,tick=null,lastBeep=-1,tipsSaid=new Set();
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const IMGS=[...new Set(Object.values(MV).map(v=>v[3]))];IMGS.forEach(k=>{const im=new Image();im.src='img/'+k+'.jpg'});
+function draw(){
+  const s=S[i];
+  $('wname').textContent=WK[wid].name;
+  $('ring').classList.toggle('rest',!!s.rest);
+  let show=s.rest?(nextWork(i)||s):s;
+  const img=show.img||'jog';if($('fig').dataset.k!==img){$('fig').src='img/'+img+'.jpg';$('fig').dataset.k=img}$('fig').alt=show.name;
+  $('pic').classList.toggle('rest',started&&!!s.rest&&show!==s);
+  const n=nextWork(i);$('nx').textContent=n?n.name:'Finished';
+  $('bar').style.width=(i/S.length*100)+'%';
+  $('done').style.display=s.reps&&started?'block':'none';
+  document.body.classList.toggle('playing',started);
+  if(!started){renderHome();return}
+  $('part').textContent=s.part;$('ex').textContent=s.name;
+  $('cue').textContent=s.rest&&n&&s.name!=='Switch'?s.cue+' Next up: '+n.name+'.':s.cue;
+  $('tip').textContent=s.rest?(n?n.tip:''):s.tip;
+  if(s.reps){const up=upAcc+(running?(Date.now()-upStart)/1000:0);$('clock').textContent=s.reps+'×';$('sub').textContent=fmt(up)+' elapsed';$('arc').style.strokeDashoffset=0}
+  else{$('clock').textContent=fmt(left);$('sub').textContent=s.rest?'rest':'work';$('arc').style.strokeDashoffset=C*(1-left/s.secs)}
+  $('go').textContent=running?'Pause':'Resume';$('go').dataset.s=running?'pause':'play';
+}
+function announce(){
+  const s=S[i],prev=S[i-1];
+  beep(s.rest?520:990,.2);buzz(s.rest?[80]:[200,80,200],s.rest,true);
+  if(voice!=='full')return;
+  if(s.rest){const n=nextWork(i);if(!n){say('Rest.');return}let t=(s.name==='Switch'?'Next, ':'Rest. Next up, ')+n.name+(n.reps?', '+n.reps+' reps':'');if(!tipsSaid.has(n.key)){tipsSaid.add(n.key);t+='. '+n.tip}say(t)}
+  else if(!prev||!prev.rest){let t=s.name+(s.reps?', '+s.reps+' reps':'');if(!tipsSaid.has(s.key)){tipsSaid.add(s.key);t+='. '+s.tip}say(t)}
+  else say('Go.');
+}
+function load(k,quiet){
+  i=Math.max(0,Math.min(S.length-1,k));const s=S[i];left=s.secs;upAcc=0;upStart=Date.now();lastBeep=-1;
+  if(running&&!s.reps)end=Date.now()+left*1000;
+  if(started&&!quiet)announce();
+  draw();
+}
+function advance(over=0){
+  // Catch up after the phone was locked or the app was in the background
+  let k=i+1;
+  while(k<S.length&&!S[k].reps&&over>=S[k].secs){over-=S[k].secs;k++}
+  if(k>=S.length){finish();return}
+  load(k);if(!S[k].reps&&over>0){left=S[k].secs-over;end=Date.now()+left*1000;draw()}
+}
+function loop(){
+  if(!running)return;const s=S[i];
+  if(!s.reps){left=(end-Date.now())/1000;const c=Math.ceil(left);
+    if(c<=10&&c>0&&c!==lastBeep){lastBeep=c;if(left>c-1.5){beep(c<=3?880:660,c<=3?.12:.07);buzz(40);if(voice==='count'&&c<=3)say(String(c),1)}}
+    if(left<=0){advance(-left);return}}
+  draw();
+}
+function finish(){
+  running=false;clearInterval(tick);started=false;
+  const h=store.get('skiHistory',[]);const d=new Date();
+  h.unshift({d:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,w:WK[wid].name,p:{buffer:'5 sec breaks','4020':'40/20',go:'Go go go'}[pace],l:level,m:mins()});
+  store.set('skiHistory',h.slice(0,200));
+  justDone=true;i=0;left=S[0].secs;renderHist();draw();window.scrollTo(0,0);
+  beep(990,.4);buzz([200,100,200,100,400],false,true);if(voice==='full')say('Workout complete. Nice work.');
+}
+function startWorkout(){try{if(snd){ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}}catch(e){}build();tipsSaid=new Set();justDone=false;started=true;running=true;wake();load(0);end=Date.now()+left*1000;upStart=Date.now();clearInterval(tick);tick=setInterval(loop,200)}
+$('go2').onclick=startWorkout;
+$('go').onclick=()=>{
+  try{if(snd){ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}}catch(e){}
+  if(!started){startWorkout();return}
+  running=!running;
+  if(running){end=Date.now()+left*1000;upStart=Date.now();wake()}else{upAcc+=(Date.now()-upStart)/1000;try{speechSynthesis.cancel()}catch(e){}}
+  draw();
+};
+let quitT=null;
+$('quit').onclick=()=>{const q=$('quit');if(!q.classList.contains('sure')){q.classList.add('sure');q.textContent='Tap to end';clearTimeout(quitT);quitT=setTimeout(()=>{q.classList.remove('sure');q.textContent='End'},3000);return}
+  q.classList.remove('sure');q.textContent='End';running=false;started=false;clearInterval(tick);try{speechSynthesis.cancel()}catch(e){}i=0;left=S[0].secs;draw()};
+$('done').onclick=()=>advance(0);
+$('skip').onclick=()=>{if(started)advance(0)};
+$('back').onclick=()=>{if(started)load(i-1)};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running){wake();loop()}});
+
+// Setup controls
+const THUMB={legs:'split',power:'bound',burn:'wallsit',balance:'balance',core:'plank',ski:'swing',court:'shuffle',rotation:'chop',prematch:'shuffle',paddle:'superman',popupw:'popup',presurf:'openbook',climb:'box',prehike:'calf',golfrot:'openbook',preround:'swing'};
+const libHTML=()=>G().wks.map(k=>[k,WK[k]]).map(([k,w])=>`<button data-v="${k}"><img alt="" src="img/${THUMB[k]}.jpg"><span><b>${w.name}</b><small>${w.blurb}</small></span><span class="go" aria-hidden="true"><svg viewBox="0 0 10 12"><path d="M0 0l10 6-10 6z"/></svg></span></button>`).join('');
+$('lib').innerHTML=libHTML();
+function seg(id,get,set){const box=$(id);const paint=()=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===get()));box.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(started)return;set(b.dataset.v);paint();build();i=0;left=S[0].secs;draw();if(id==='lib')window.scrollTo({top:0,behavior:'smooth'})});paint();return paint}
+let paintLibInner=seg('lib',()=>wid,v=>{wid=v;store.set('skiW',v)});
+const paintLib=()=>paintLibInner();
+function renderLib(){$('lib').innerHTML=libHTML();paintLibInner=seg('lib',()=>wid,v=>{wid=v;store.set('skiW',v)})}
+seg('pace',()=>pace,v=>{pace=v;store.set('skiMode',v)});
+seg('level',()=>level,v=>{level=v;store.set('skiLevel',v)});
+seg('repmode',()=>repmode,v=>{repmode=v;store.set('skiRep',v)});
+seg('voice',()=>voice,v=>{voice=v;store.set('skiVoice',v)});
+$('vpick').onchange=e=>{vname=e.target.value;store.set('skiVName',vname)};
+$('vtest').onclick=()=>say('Lateral bounds. Land on a bent knee and hold for a beat.',1);
+const sb=$('snd');const paintSnd=()=>{sb.textContent='Beeps '+(snd?'on':'off');sb.setAttribute('aria-pressed',snd)};paintSnd();
+sb.onclick=()=>{snd=!snd;store.set('skiBeep',snd);paintSnd();if(snd)beep()};
+const vb=$('vib'),vl=canVib?'Vibrate + flash ':'Flash ';vb.textContent=vl+'on';
+vb.onclick=()=>{vib=!vib;vb.textContent=vl+(vib?'on':'off');vb.setAttribute('aria-pressed',vib)};
+function paintSpot(){const u=store.get('skiPlaylist','');$('spot').href=/^https:\/\/open\.spotify\.com\//.test(u)?u:'https://open.spotify.com/search/workout%20playlist';$('spotl').textContent=u?'My playlist':'Spotify';$('plist').value=u}
+$('psave').onclick=()=>{const u=$('plist').value.trim();if(u&&!/^https:\/\/open\.spotify\.com\//.test(u)){$('pnote').textContent='That does not look like a Spotify link. In Spotify, tap Share, then Copy link.';return}store.set('skiPlaylist',u);$('pnote').textContent=u?'Saved. The green button now opens your playlist.':'Cleared. The green button searches Spotify for workout playlists.';paintSpot()};
+paintSpot();
+
+// Weekly plan + ski trip training
+let justDone=false;
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const SHORT=new Proxy({},{get:(_,k)=>k==='rest'?'Rest':k===G().pre?G().day:(SHORTN[k]||k)});
+const CYCLE=()=>[...G().wks.filter(k=>k!==G().pre),'rest'];
+const pKey=()=>goal==='ski'?'skiPlan':'plan_'+goal, tKey=()=>goal==='ski'?'skiTrips':'events_'+goal;
+const loadPlan=()=>{const p=store.get(pKey(),G().plan);return Array.isArray(p)&&p.length===7&&p.every(x=>x==='rest'||G().wks.includes(x))?p:[...G().plan]};
+let plan=loadPlan();
+let trips=store.get(tKey(),goal==='ski'?[{d:'2027-01-13',n:3},{d:'2027-02-19',n:5}]:[]);
+// Your Aspen flights are Feb 19 to 23, so move the old Feb 18 default
+if(goal==='ski'&&JSON.stringify(trips)===JSON.stringify([{d:'2027-01-13',n:3},{d:'2027-02-18',n:3}])){trips=[{d:'2027-01-13',n:3},{d:'2027-02-19',n:5}];store.set('skiTrips',trips)}
+const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const pday=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const today0=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
+const diffDays=(a,b)=>Math.round((b-a)/864e5);
+const todayIdx=()=>(new Date().getDay()+6)%7;
+// What the plan says for a date, with trip taper and recovery
+function planFor(dt){
+  for(const t of trips){if(!t.d)continue;const st=pday(t.d),n=Math.max(1,t.n|0),x=diffDays(st,dt);
+    if(x>=0&&x<n)return{w:G().pre,why:G().day};
+    if(x===n)return{w:'rest',why:'Recovery after your '+G().event.split(' or ')[0]};
+    if(x===-1||x===-2)return{w:'rest',why:'Taper. Fresh legs for the big day'};
+    if(x===-3)return{w:'balance',why:'Light day before your '+G().event.split(' or ')[0]};}
+  return{w:plan[(dt.getDay()+6)%7],why:''};
+}
+function nextTrip(){const t0=today0();let best=null;for(const t of trips){if(!t.d)continue;const st=pday(t.d),n=Math.max(1,t.n|0),dd=diffDays(t0,st);if(dd+n-1<0)continue;if(!best||dd<best.dd)best={...t,dd,st}}return best}
+function phase(nt){if(!nt)return['No date set','Add your next '+G().event+' in Settings and the plan builds up to it.'];const dd=nt.dd;
+  if(dd<=0)return[G().day,'Do the '+WK[G().pre].name.toLowerCase()+' before you start. Have fun out there.'];
+  if(dd<=3)return['Taper','Go light. Rest so you are fresh on the big day.'];
+  if(dd<=10)return['Peak week','Your hardest week. Try Level: Hard on your main workouts.'];
+  if(dd<=21)return['Build','Stick to the weekly plan and add a round when it feels easy.'];
+  return['Base','Build the habit: 4 to 5 workouts a week.']}
+function renderTrip(){
+  const nt=nextTrip(),[ph,tip]=phase(nt);
+  $('tripdays').textContent=nt?(nt.dd>0?nt.dd:'0'):'–';
+  $('tripunit').textContent=nt?(nt.dd===1?'day to go':nt.dd>0?'days to go':G().day):'';
+  $('tripev').textContent='Next '+G().event.split(' or ')[0];
+  $('tripdate').textContent=nt?nt.st.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}):'';
+  $('tripphase').textContent=ph;$('triptip').textContent=tip;
+  const t0=today0(),later=trips.filter(t=>t.d&&diffDays(t0,pday(t.d))>(nt?nt.dd:-1)).sort((a,b)=>a.d<b.d?-1:1)[0];
+  $('tripnext').textContent=later?'Then '+pday(later.d).toLocaleDateString(undefined,{month:'short',day:'numeric'})+', '+diffDays(t0,pday(later.d))+' days away':'';
+}
+function renderWeek(){
+  const h=store.get('skiHistory',[]),done=new Set(h.map(e=>e.d)),t=todayIdx(),now=new Date();
+  $('week').innerHTML=DAYS.map((d,k)=>{const dt=new Date(now.getFullYear(),now.getMonth(),now.getDate()-t+k);const isDone=done.has(dkey(dt));const pf=planFor(dt),p=pf.w;
+    return `<button class="day${k===t?' today':''}${isDone?' done':''}${p==='rest'?' rest':''}${pf.why?' trip':''}" data-k="${k}" aria-label="${d}: ${SHORT[p]}${pf.why?', '+pf.why:''}${isDone?', done':''}"><span>${d}</span><span class="dot">${isDone?'✓':p===G().pre?G().icon:dt.getDate()}</span><span class="w">${pf.why&&p==='rest'?(pf.why.startsWith('Recovery')?'Recover':'Taper'):SHORT[p]}</span></button>`}).join('');
+  $('week').querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=+b.dataset.k,dt=new Date(now.getFullYear(),now.getMonth(),now.getDate()-t+k);
+    if(planFor(dt).why){$('weeknote').textContent=DAYS[k]+' is set by your '+G().event.split(' or ')[0]+': '+planFor(dt).why.toLowerCase()+'.';return}
+    const cy=CYCLE();plan[k]=cy[(cy.indexOf(plan[k])+1)%cy.length];store.set(pKey(),plan);$('weeknote').textContent='Tap a day to change it';
+    if(k===t&&plan[k]!=='rest'){wid=plan[k];store.set('skiW',wid);paintLib();build()}renderHome()});
+}
+const PACE={buffer:'5 sec breaks','4020':'40 on / 20 off',go:'Go go go'};
+function renderHome(){
+  const w=WK[wid],pf=planFor(today0()),p=pf.w,h=store.get('skiHistory',[]),doneToday=h.some(e=>e.d===dkey(new Date()));
+  $('heroimg').src='img/'+THUMB[wid]+'.jpg';$('heroname').textContent=w.name;
+  const tag=$('herotag');
+  if(justDone){tag.textContent='Done. Saved to your history';tag.className='pill blue'}
+  else if(p===wid){tag.textContent=pf.why?pf.why:(doneToday?"Today's plan, already done":"Today's plan");tag.className='pill'}
+  else if(p==='rest'){tag.textContent=pf.why?pf.why:'Rest day. Optional extra';tag.className='pill blue'}
+  else{tag.textContent='Your pick. Plan says '+SHORT[p];tag.className='pill blue'}
+  $('heroblurb').textContent=w.blurb;$('heromin').textContent='About '+mins()+' min';const isPre=wid===G().pre;$('heropace').textContent=isPre?'':PACE[pace];$('herolevel').textContent=level==='normal'||isPre?'':level==='easy'?'Easy, no jumps':'Hard';
+  $('go2').textContent=justDone?'Go again':isPre?'Start warm-up':'Start workout';
+  renderGoals();
+  renderTrip();renderWeek();
+}
+// Trip settings
+function paintTrips(){[0,1].forEach(k=>{$('t'+k).value=trips[k]?.d||'';$('n'+k).value=trips[k]?.n||3})}
+$('tsave').onclick=()=>{trips=[0,1].map(k=>({d:$('t'+k).value,n:Math.min(21,Math.max(1,+$('n'+k).value||3))})).filter(t=>t.d);store.set(tKey(),trips);$('tnote').textContent='Saved. Your plan now builds up and tapers before each date.';paintTrips();renderHome()};
+paintTrips();
+// Goals
+function renderGoals(){
+  $('goals').innerHTML=Object.entries(GOALS).map(([k,g])=>`<button data-g="${k}" aria-pressed="${k===goal}"><img alt="" src="img/${g.thumb}.jpg"><span>${g.short}</span></button>`).join('');
+  $('goals').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(started||b.dataset.g===goal)return;setGoal(b.dataset.g)});
+  $('goalname').textContent=G().name;$('evh').textContent='Your '+G().event+' dates';
+}
+function setGoal(g){
+  goal=g;store.set('skiGoal',g);plan=loadPlan();trips=store.get(tKey(),[]);paintTrips();
+  const p=planFor(today0()).w;wid=p!=='rest'?p:G().wks[0];store.set('skiW',wid);
+  renderLib();justDone=false;build();i=0;left=S[0].secs;draw();
+}
+// History
+function monday(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x.getTime()}
+function renderHist(){
+  const h=store.get('skiHistory',[]);const now=new Date(),wk=monday(now),W7=7*864e5;
+  const weeks=new Set(h.map(e=>{const [y,mo,da]=e.d.split('-').map(Number);return monday(new Date(y,mo-1,da))}));
+  $('wk').textContent=h.filter(e=>{const [y,mo,da]=e.d.split('-').map(Number);return monday(new Date(y,mo-1,da))===wk}).length;
+  let st=0,w=weeks.has(wk)?wk:wk-W7;while(weeks.has(w)){st++;w-=W7}$('streak').textContent=st;
+  const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  $('hist').innerHTML=h.length?h.slice(0,8).map(e=>`<li><span>${esc(e.w)} · ${esc(e.p)}${e.l!=='normal'?' · '+esc(e.l):''}</span><span>${esc(e.d)}</span></li>`).join(''):'<li><span>No workouts yet. Your first one shows up here.</span><span></span></li>';
+}
+renderHist();
+
+{const p=planFor(today0()).w;if(p!=='rest')wid=p}paintLib();
+addEventListener('claude:export',e=>e.detail.setRows('#hist',store.get('skiHistory',[]).map(x=>({Date:x.d,Workout:x.w,Pace:x.p,Level:x.l,Minutes:x.m}))));
+build();
+window.claude?.hot?.snapshot?.(()=>({i,left,started}));
+const boot=d=>{if(d&&d.started){started=true;i=Math.min(d.i|0,S.length-1);left=d.left??S[i].secs;running=false;tick=setInterval(loop,200)}else{left=S[0].secs}draw()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+
+</script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>
